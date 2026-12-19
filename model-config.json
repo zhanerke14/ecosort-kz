@@ -1,0 +1,24 @@
+{
+  "architecture": "mobilenet_v2",
+  "classes": [
+    "glass",
+    "metal",
+    "paper",
+    "plastic"
+  ],
+  "threshold": 0.75,
+  "checkpoint_sha256": "f2bac41944b27ee54e3327111ff366f265eeddbbb5789083d8bacd115e9f86e4",
+  "model_sha256": "4ec63fce5c0d9dcdd4e4e072ee1fe23b1ec82810f745914d8b90b1abd4049fd7",
+  "input_size": 224,
+  "resize_short_side": 256,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ]
+}

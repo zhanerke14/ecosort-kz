@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#174e39">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="EcoSort KZ — тұрмыстық қалдықтарды сурет бойынша жіктеу">
+<title>EcoSort KZ</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="./" aria-label="EcoSort KZ"><img src="./icon-192.png" alt="" width="40" height="40"><span>EcoSort <b>KZ</b></span></a>
+  <button class="install" id="installBtn" type="button"><span aria-hidden="true">⊕</span> Орнату</button>
+</div></header>
+<main>
+  <div class="hero">
+    <span id="modelStatus" class="status" role="status"><span class="dot"></span> Модель жүктелуде…</span>
+    <h1>Қалдықты <br>дұрыс сұрыптайық.</h1>
+    <p>Суретке түсіріңіз немесе жүктеңіз. Жасанды интеллект қалдықтың материалын анықтайды.</p>
+    <div class="hero-ring" aria-hidden="true">♻</div>
+  </div>
+  <div class="work-grid">
+    <section class="panel" aria-labelledby="scanTitle">
+      <div class="section-head"><h2 id="scanTitle">Қалдықты анықтау</h2><span class="muted">1 сурет</span></div>
+      <div class="preview" id="preview">
+        <div class="preview-empty" id="empty">
+          <div class="camera-mark" aria-hidden="true"><span class="lens"></span></div>
+          <strong>Қалдық суретін қосыңыз</strong>
+          <span>Нысанды кадр ортасына орналастырыңыз</span>
+        </div>
+        <img id="photo" alt="Таңдалған қалдық суреті" hidden>
+        <button id="resetBtn" class="remove" type="button" hidden aria-label="Суретті жою">×</button>
+      </div>
+      <div class="action-row">
+        <button id="cameraBtn" class="primary" type="button"><span aria-hidden="true">◉</span> Суретке түсіру</button>
+        <button id="galleryBtn" class="secondary" type="button"><span aria-hidden="true">▧</span> Галерея</button>
+      </div>
+      <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+      <input id="gallery" type="file" accept="image/*" hidden>
+      <div id="feedback" class="feedback" role="status" hidden></div>
+      <button id="retryBtn" type="button" class="secondary retry" hidden>Қайта жүктеу</button>
+      <div id="result" class="result" aria-live="polite" hidden>
+        <div class="result-title"><span id="resultIcon" class="result-icon"></span><div><span class="eyebrow" id="resultStatus"></span><h3 id="resultLabel"></h3></div><strong class="confidence" id="resultConfidence"></strong></div>
+        <p id="recommendation" class="recommendation"></p>
+        <h3 class="scores-heading">Кластар бойынша бағалар</h3>
+        <div id="scores"></div>
+      </div>
+      <p class="small-note">Фотоңыз құрылғыда өңделеді. Модельдің сенімділік бағасы нәтижені растаудың кепілі емес.</p>
+    </section>
+    <section class="panel demo" aria-labelledby="demoTitle">
+      <div class="section-head"><h2 id="demoTitle">Мысалмен тексеру</h2></div>
+      <p class="muted lead">Дайын суреттердің бірін таңдаңыз.</p>
+      <div class="sample-grid">
+        <button class="sample" data-class="plastic"><img src="./sample-plastic.png" alt="Пластик қалдық үлгісі"><span>Пластик</span></button>
+        <button class="sample" data-class="paper"><img src="./sample-paper.png" alt="Қағаз қалдық үлгісі"><span>Қағаз</span></button>
+        <button class="sample" data-class="glass"><img src="./sample-glass.png" alt="Шыны қалдық үлгісі"><span>Шыны</span></button>
+        <button class="sample" data-class="metal"><img src="./sample-metal.png" alt="Металл қалдық үлгісі"><span>Металл</span></button>
+      </div>
+      <p class="source">Үлгі кескіндер: <a href="https://github.com/garythung/trashnet" rel="noreferrer" target="_blank">TrashNet</a>. Бұл мысалдар статистикалық тест емес.</p>
+      <div class="model-info"><span>Модель</span><strong>MobileNetV2</strong><span>Кластар</span><strong>4</strong><span>Сенімділік шегі</span><strong>75%</strong></div>
+      <p class="small-note">Қағаз класына картон да кіреді. Басқа қалдық түрлері модельде қарастырылмаған.</p>
+    </section>
+  </div>
+</main>
+<footer><strong>EcoSort KZ</strong><span>Компьютерлік көру 1 · DS-23A</span><span>Тілектес Жанерке · Әнуар Айжұлдыз</span></footer>
+<dialog id="installDialog"><div class="dialog-inner"><button id="closeDialog" class="close-dialog" type="button" aria-label="Жабу">×</button><img src="./icon-192.png" alt="" width="56" height="56"><h2>iPhone-ға орнату</h2><ol><li>Қосымшаны Safari браузерінде ашыңыз.</li><li>«Бөлісу» (Поделиться) батырмасын басыңыз.</li><li>«На экран Домой» таңдаңыз.</li><li>«Добавить» батырмасын басыңыз.</li></ol><p id="cacheStatus" class="cache-status">Офлайн файлдар тексерілуде…</p><button class="primary block" id="doneDialog" type="button">Дайын</button></div></dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
