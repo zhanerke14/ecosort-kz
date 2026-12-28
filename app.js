@@ -10,6 +10,8 @@ const TIPS={
  plastic:'Пластик қаптаманы босатып, қайта өңдеу белгісін тексеріңіз. Жергілікті қабылдау ережесін сақтаңыз.'
 };
 let readyPromise=null, session=null, config=null, currentURL=null, version=0;
+let cameraStream=null,cameraRequest=0;
+const CACHE_NAME='ecosort-gh-v2';
 ort.env.wasm.numThreads=1;
 ort.env.wasm.proxy=false;
 ort.env.wasm.wasmPaths=new URL('./',import.meta.url).href;
@@ -32,6 +34,7 @@ function loadModel(){
  return readyPromise;
 }
 function reset(){
+ stopCamera();
  version++;if(currentURL){URL.revokeObjectURL(currentURL);currentURL=null;}
  $('photo').hidden=true;$('photo').removeAttribute('src');$('empty').hidden=false;$('resetBtn').hidden=true;
  $('result').hidden=true;back('');$('camera').value='';$('gallery').value='';
@@ -78,6 +81,7 @@ function render(prob){
  $('result').hidden=false;back('');
 }
 async function classify(blob){
+ stopCamera();
  const turn=++version;
  $('result').hidden=true;back('Сурет өңделуде…');
  try{
@@ -98,12 +102,105 @@ async function classify(blob){
   if(window.innerWidth<760)$('result').scrollIntoView({behavior:'smooth',block:'nearest'});
  }catch(e){if(turn===version){console.error(e);back('Суретті өңдеу мүмкін болмады. JPG немесе PNG форматындағы басқа суретті көріңіз, не модельді қайта жүктеңіз.',true);}}
 }
-$('cameraBtn').onclick=()=>$('camera').click();
-$('galleryBtn').onclick=()=>$('gallery').click();
+// iPhone/iPad/Android keep their native photo-capture experience.
+// Desktop browsers open a live webcam instead of a file picker.
+function useNativeCamera(){
+ const ua=navigator.userAgent;
+ return navigator.userAgentData?.mobile===true||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(ua)||
+  (/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+}
+function stopCamera(){
+ cameraRequest++;
+ if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+ const video=$('liveCamera');
+ video.pause();video.srcObject=null;video.hidden=true;
+ $('preview').classList.remove('camera-active');
+ $('cameraActions').hidden=true;$('sourceActions').hidden=false;
+ $('captureBtn').disabled=true;
+ $('empty').hidden=!$('photo').hidden;
+}
+function cameraError(error){
+ if(error?.name==='NotAllowedError'||error?.name==='PermissionDeniedError')
+  return 'Камераға рұқсат берілмеді. Браузердің сайт параметрлерінде камераға рұқсат беріп, қайта көріңіз немесе Галереяны таңдаңыз.';
+ if(error?.name==='NotFoundError'||error?.name==='DevicesNotFoundError')
+  return 'Камера табылмады. Камераның қосылғанын тексеріңіз немесе Галереяны таңдаңыз.';
+ if(error?.name==='NotReadableError'||error?.name==='TrackStartError'||error?.name==='AbortError')
+  return 'Камераны қосу мүмкін болмады. Камераны басқа қолданба пайдаланып жатпағанын тексеріңіз немесе Галереяны таңдаңыз.';
+ return 'Камераны қосу мүмкін болмады. Браузер параметрлерін тексеріңіз немесе Галереяны таңдаңыз.';
+}
+async function startCamera(){
+ if(useNativeCamera()){$('camera').click();return;}
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+  back('Камераны пайдалану үшін HTTPS арқылы ашыңыз. Немесе Галереядан сурет таңдаңыз.',true);return;
+ }
+ reset();
+ const request=++cameraRequest;
+ const video=$('liveCamera');
+ $('sourceActions').hidden=true;$('cameraActions').hidden=false;
+ $('captureBtn').disabled=true;
+ back('Камера қосылуда… Браузер рұқсат сұраса, рұқсат беріңіз.');
+ let stream;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+   facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}
+  }});
+  if(request!==cameraRequest){stream.getTracks().forEach(track=>track.stop());return;}
+  cameraStream=stream;
+  video.srcObject=stream;video.hidden=false;
+  $('empty').hidden=true;$('preview').classList.add('camera-active');
+  for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{
+   if(request===cameraRequest){stopCamera();back('Камера ажыратылды. Қайта қосыңыз немесе Галереяны таңдаңыз.',true);}
+  });
+  await video.play();
+  if(request!==cameraRequest)return;
+  if(video.videoWidth&&video.videoHeight)$('captureBtn').disabled=false;
+  back('Қалдықты кадр ортасына орналастырып, «Фото түсіру» батырмасын басыңыз.');
+ }catch(error){
+  if(request!==cameraRequest){stream?.getTracks().forEach(track=>track.stop());return;}
+  stopCamera();console.warn('Camera unavailable:',error);back(cameraError(error),true);
+ }
+}
+$('liveCamera').addEventListener('loadeddata',()=>{
+ const video=$('liveCamera');
+ if(cameraStream&&video.videoWidth&&video.videoHeight)$('captureBtn').disabled=false;
+});
+function capturePhoto(){
+ const video=$('liveCamera');
+ if(!cameraStream||!video.videoWidth||!video.videoHeight)return;
+ $('captureBtn').disabled=true;
+ try{
+  const canvas=document.createElement('canvas');
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('Canvas unavailable');
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+  stopCamera(); // Release the webcam immediately after capturing one frame.
+  const turn=++version;
+  back('Сурет өңделуде…');
+  canvas.toBlob(blob=>{
+   if(turn!==version)return;
+   if(blob)classify(blob);
+   else back('Фото сақталмады. Қайта түсіріңіз немесе Галереяны таңдаңыз.',true);
+  },'image/jpeg',0.92);
+ }catch(error){
+  stopCamera();console.warn('Capture failed:',error);
+  back('Фото түсіру мүмкін болмады. Қайта көріңіз.',true);
+ }
+}
+$('cameraBtn').onclick=startCamera;
+$('captureBtn').onclick=capturePhoto;
+$('closeCameraBtn').onclick=()=>{stopCamera();back('');};
+$('galleryBtn').onclick=()=>{stopCamera();$('gallery').click();};
+window.addEventListener('pagehide',stopCamera);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&(!$('cameraActions').hidden||cameraStream)){stopCamera();back('');}
+});
 for(const key of ['camera','gallery'])$(key).onchange=event=>{const f=event.target.files[0];if(f)classify(f);event.target.value='';};
 $('resetBtn').onclick=reset;
 $('retryBtn').onclick=()=>loadModel().then(()=>{back('Модель дайын. Суретті қайта таңдаңыз.');}).catch(()=>{});
 for(const b of document.querySelectorAll('.sample'))b.onclick=async()=>{
+ stopCamera();
  const turn=++version;$('result').hidden=true;back('Үлгі сурет жүктелуде…');
  try{const r=await fetch('./sample-'+b.dataset.class+'.png');if(!r.ok)throw new Error('Sample unavailable');const blob=await r.blob();if(turn===version)await classify(blob);}
  catch(e){if(turn===version)back('Үлгі ашылмады. Галереядан сурет таңдаңыз.',true);}
@@ -117,7 +214,7 @@ async function registerSW(){
  try{
   await navigator.serviceWorker.register('./sw.js');
   await navigator.serviceWorker.ready;
-  const cache=await caches.open('ecosort-gh-v1');
+  const cache=await caches.open(CACHE_NAME);
   const model=await cache.match(new URL('./model.onnx',location.href));
   $('cacheStatus').textContent=model?'Офлайн файлдар сақталды. Телефон браузері оларды өшірмесе, интернетсіз де пайдалануға болады.':'Файлдар әлі толық сақталмады. Алғаш рет интернетпен ашыңыз.';
  }catch(e){$('cacheStatus').textContent='Офлайн сақтау қолжетімсіз. Интернетпен ашыңыз.';}

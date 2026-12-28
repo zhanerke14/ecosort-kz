@@ -35,11 +35,16 @@
           <span>Нысанды кадр ортасына орналастырыңыз</span>
         </div>
         <img id="photo" alt="Таңдалған қалдық суреті" hidden>
+        <video id="liveCamera" autoplay playsinline muted hidden aria-label="Камера көрінісі"></video>
         <button id="resetBtn" class="remove" type="button" hidden aria-label="Суретті жою">×</button>
       </div>
-      <div class="action-row">
+      <div id="sourceActions" class="action-row">
         <button id="cameraBtn" class="primary" type="button"><span aria-hidden="true">◉</span> Суретке түсіру</button>
         <button id="galleryBtn" class="secondary" type="button"><span aria-hidden="true">▧</span> Галерея</button>
+      </div>
+      <div id="cameraActions" class="action-row" hidden>
+        <button id="captureBtn" class="primary" type="button" disabled><span aria-hidden="true">◉</span> Фото түсіру</button>
+        <button id="closeCameraBtn" class="secondary" type="button">Бас тарту</button>
       </div>
       <input id="camera" type="file" accept="image/*" capture="environment" hidden>
       <input id="gallery" type="file" accept="image/*" hidden>
